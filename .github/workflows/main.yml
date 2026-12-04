@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Lab • Grupo DS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #000000;
+            --bg-surface: #0a0a0a;
+            --bg-card: rgba(12, 12, 12, 0.9);
+            --border-color: rgba(255, 255, 255, 0.12);
+            --border-hover: rgba(239, 68, 68, 0.6);
+            --primary: #ef4444;
+            --primary-gradient: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);
+            --success: #22c55e;
+            --error: #ef4444;
+            --text-main: #ffffff;
+            --text-muted: #a3a3a3;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(circle at 15% 10%, rgba(239, 68, 68, 0.07) 0%, transparent 50%),
+                radial-gradient(circle at 85% 90%, rgba(255, 255, 255, 0.03) 0%, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 16px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes ledPulseRed {
+            0% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.25), inset 0 0 5px rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.5); }
+            50% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.45), inset 0 0 10px rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.9); }
+            100% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.25), inset 0 0 5px rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.5); }
+        }
+
+        header {
+            text-align: center;
+            padding: 2.2rem 1rem;
+            background: linear-gradient(135deg, rgba(15, 15, 15, 0.95), rgba(5, 5, 5, 0.98));
+            border: 2px solid rgba(239, 68, 68, 0.5);
+            border-radius: 20px;
+            margin-bottom: 1.5rem;
+            animation: ledPulseRed 4s infinite alternate;
+            backdrop-filter: blur(12px);
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #ffffff, #ef4444);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+
+        header span {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .nav-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            max-width: 950px;
+            width: 100%;
+            margin: 0 auto 1.5rem auto;
+        }
+
+        @media (min-width: 750px) {
+            .nav-tabs { grid-template-columns: repeat(5, 1fr); }
+            header h1 { font-size: 2.4rem; }
+        }
+
+        .tab-btn {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 12px 10px;
+            border-radius: 14px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+        }
+
+        .tab-btn:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .tab-btn.active {
+            background: var(--primary-gradient);
+            color: #ffffff;
+            border-color: var(--primary);
+            font-weight: 700;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            flex: 1;
+        }
+
+        .tab-panel {
+            display: none;
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        .glass-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(16px);
+        }
+
+        @media (min-width: 768px) {
+            .glass-card { padding: 3rem; }
+        }
+
+        .hero-box { text-align: center; padding: 1rem 0; }
+        .hero-box h2 { font-size: 2.1rem; font-weight: 700; margin-bottom: 1rem; color: #fff; letter-spacing: -0.5px; }
+        .hero-box p { color: var(--text-muted); font-size: 1.05rem; line-height: 1.7; max-width: 700px; margin: 0 auto 2rem auto; }
+
+        .btn-primary {
+            background: var(--primary-gradient);
+            border: none;
+            color: #ffffff;
+            padding: 14px 32px;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.7);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        .topic-block {
+            background: rgba(20, 20, 20, 0.7);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--primary);
+            padding: 1.5rem;
+            border-radius: 0 16px 16px 0;
+            margin-bottom: 1.2rem;
+        }
+
+        .topic-block h3 { color: #fff; margin-bottom: 0.8rem; font-size: 1.15rem; font-weight: 600; }
+        .topic-block p { color: var(--text-muted); line-height: 1.7; font-size: 0.95rem; margin-bottom: 0.6rem; }
+
+        .code-snippet {
+            background: #000000;
+            border: 1px solid var(--border-color);
+            padding: 14px 16px;
+            border-radius: 12px;
+            font-family: 'Courier New', Courier, monospace;
+            color: #ef4444;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-main);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px;
+            background: var(--bg-base);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+        }
+
+        .difficulty-selector {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+            margin-top: 1.5rem;
+        }
+
+        @media (min-width: 600px) {
+            .difficulty-selector { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        .diff-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 1.8rem 1.2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .diff-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--primary);
+            box-shadow: 0 10px 25px -10px rgba(239, 68, 68, 0.3);
+        }
+
+        .diff-card h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 8px; }
+        .diff-card p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .badge-info {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .timer-container {
+            width: 100%;
+            height: 6px;
+            background: var(--bg-base);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .timer-fill {
+            height: 100%;
+            background: #ef4444;
+            width: 100%;
+            transition: width 1s linear;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: var(--bg-base);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary-gradient);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .question-text {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 1.2rem;
+            line-height: 1.6;
+            color: #fff;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 15px 18px;
+            border-radius: 14px;
+            text-align: left;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: rgba(239, 68, 68, 0.08);
+            transform: translateX(4px);
+        }
+
+        .option-btn.correct {
+            border-color: var(--success) !important;
+            background: rgba(34, 197, 94, 0.15) !important;
+            color: #86efac !important;
+            font-weight: 600;
+        }
+
+        .option-btn.wrong {
+            border-color: var(--error) !important;
+            background: rgba(239, 68, 68, 0.15) !important;
+            color: #fca5a5 !important;
+        }
+
+        .explanation-box {
+            margin-top: 1rem;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid var(--primary);
+            border-radius: 0 10px 10px 0;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            display: none;
+        }
+
+        .feedback-msg {
+            margin-top: 1rem;
+            font-weight: 600;
+            text-align: center;
+            font-size: 1.05rem;
+            min-height: 28px;
+        }
+
+        .ranking-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .ranking-table th, .ranking-table td {
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+        }
+
+        .ranking-table th {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Database Lab</h1>
+        <span>Projeto Acadêmico • Grupo DS</span>
+    </header>
+
+    <nav class="nav-tabs">
+        <button class="tab-btn active" data-tab="inicio">🏠 Início</button>
+        <button class="tab-btn" data-tab="curso">📚 Curso BD</button>
+        <button class="tab-btn" data-tab="replicacao">🔄 Replicação</button>
+        <button class="tab-btn" data-tab="jogo">🎮 Quiz</button>
+        <button class="tab-btn" data-tab="ranking">🏆 Ranking</button>
+    </nav>
+
+    <main class="container">
+
+        <!-- ABA 1: INÍCIO -->
+        <section id="inicio" class="tab-panel active">
+            <div class="glass-card hero-box">
+                <h2>Seja bem-vindo ao Grupo DS!</h2>
+                <p>Plataforma educacional avançada com cronômetro, efeitos sonoros interativos, ranking com contagem de acertos e erros, e explicações pedagógicas para apresentar o seu projeto de Banco de Dados.</p>
+                <button class="btn-primary" id="btn-go-quiz">Iniciar Desafio</button>
+            </div>
+        </section>
+
+        <!-- ABA 2: CURSO -->
+        <section id="curso" class="tab-panel">
+            <div class="glass-card">
+                <h2 class="section-title">Fundamentos do Curso de Banco de Dados</h2>
+                
+                <div class="topic-block">
+                    <h3>1. O papel de um SGBD</h3>
+                    <p>O Sistema Gerenciador de Banco de Dados (SGBD) atua como a interface segura entre os dados e as aplicações corporativas, gerenciando concorrência e integridade (Exemplos: MySQL, PostgreSQL, SQL Server).</p>
+                </div>
+
+                <div class="topic-block">
+                    <h3>2. Modelagem Relacional e DER</h3>
+                    <p>Estruturação baseada em tabelas conectadas por <strong>Chaves Primárias (PK)</strong> para identificação unívoca e <strong>Chaves Estrangeiras (FK)</strong> para estabelecer vínculos lógicos.</p>
+                </div>
+
+                <div class="topic-block">
+                    <h3>3. Subdivisões da Linguagem SQL</h3>
+                    <p>• <strong>DDL (Definição):</strong> <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>.<br>• <strong>DML (Manipulação):</strong> <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>.<br>• <strong>DQL (Consulta):</strong> <code>SELECT</code>.</p>
+                    <div class="code-snippet">SELECT departamento, AVG(salario) FROM funcionarios GROUP BY departamento;</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA 3: REPLICAÇÃO -->
+        <section id="replicacao" class="tab-panel">
+            <div class="glass-card">
+                <h2 class="section-title">Arquitetura de Alta Disponibilidade e Replicação</h2>
+                
+                <div class="topic-block">
+                    <h3>O que é Replicação de Dados?</h3>
+                    <p>Processo de copiar e sincronizar dados de um servidor principal (Primary) para servidores secundários (Replicas), assegurando redundância contra interrupções de serviço.</p>
+                </div>
+
+                <div class="topic-block">
+                    <h3>Pilares Estratégicos</h3>
+                    <p>1. <strong>Failover Automático:</strong> Caso o nó principal falhe, uma réplica assume o papel primário instantaneamente.<br>2. <strong>Balanceamento de Carga:</strong> Leituras pesadas são direcionadas para as réplicas, otimizando o desempenho global.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABA 4: JOGO QUIZ -->
+        <section id="jogo" class="tab-panel">
+            <div class="glass-card">
+                <h2 class="section-title">Avaliação Interativa com Cronômetro</h2>
+
+                <!-- 1. Tela de Nome -->
+                <div id="name-screen">
+                    <div class="input-group">
+                        <label for="player-name">Identificação do Participante:</label>
+                        <input type="text" id="player-name" placeholder="Digite seu nome completo" autocomplete="off">
+                    </div>
+                    <button class="btn-primary" id="btn-start-name">Continuar para o Quiz</button>
+                    <p id="name-error" style="color: var(--error); margin-top: 10px; font-size: 0.9rem; font-weight: 500;"></p>
+                </div>
+
+                <!-- 2. Tela de Dificuldades -->
+                <div id="level-screen" style="display: none;">
+                    <p style="color: var(--text-muted); margin-bottom: 1.5rem; font-size: 1.05rem;">Participante: <span id="display-name" style="color: var(--primary); font-weight: 700;"></span>. Selecione o nível:</p>
+                    <div class="difficulty-selector">
+                        <div class="diff-card easy" data-level="facil">
+                            <h3 style="color: var(--success);">Fácil</h3>
+                            <p>Conceitos iniciais e termos básicos.</p>
+                        </div>
+                        <div class="diff-card medium" data-level="medio">
+                            <h3 style="color: var(--primary);">Médio</h3>
+                            <p>Comandos SQL, chaves e normalização.</p>
+                        </div>
+                        <div class="diff-card hard" data-level="dificil">
+                            <h3 style="color: var(--error);">Difícil</h3>
+                            <p>Replicação, ACID e índices avançados.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Tela de Jogo Ativo -->
+                <div id="quiz-screen" style="display: none;">
+                    <div class="quiz-header">
+                        <span class="badge-info" id="level-badge">Nível</span>
+                        <span class="badge-info" id="score-badge">Pontuação: 0</span>
+                        <button class="btn-secondary" id="btn-back-levels" style="padding: 6px 14px; font-size: 0.85rem;">Trocar Nível</button>
+                    </div>
+
+                    <!-- Cronômetro visual -->
+                    <div class="timer-container">
+                        <div class="timer-fill" id="timer-fill"></div>
+                    </div>
+
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+
+                    <div class="question-text" id="q-text">Carregando questão...</div>
+                    <div class="options-list" id="q-options"></div>
+                    <div class="explanation-box" id="q-explanation"></div>
+                    <div class="feedback-msg" id="q-feedback"></div>
+                </div>
+
+                <!-- 4. Tela de Resultado Final -->
+                <div id="result-screen" style="display: none; text-align: center; padding: 1.5rem 0;">
+                    <h3 style="font-size: 2rem; font-weight: 700; color: var(--primary); margin-bottom: 0.8rem;">Parabéns, <span id="result-name"></span>!</h3>
+                    <p id="final-score-text" style="font-size: 1.15rem; margin-bottom: 2rem; color: var(--text-muted);"></p>
+                    
+                    <div style="display: flex; flex-direction: column; gap: 12px; max-width: 320px; margin: 0 auto;">
+                        <button class="btn-primary" id="btn-replay" style="max-width: 100%;">Jogar Novamente</button>
+                        <button class="btn-secondary" id="btn-change-user" style="width: 100%;">Alterar Participante</button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ABA 5: RANKING -->
+        <section id="ranking" class="tab-panel">
+            <div class="glass-card">
+                <h2 class="section-title">🏆 Placar de Líderes (Ranking)</h2>
+                <p style="color: var(--text-muted); margin-bottom: 1rem;">Desempenho dos participantes (Acertos e Erros):</p>
+                <div style="overflow-x: auto;">
+                    <table class="ranking-table" id="ranking-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Nome</th>
+                                <th>Nível</th>
+                                <th>Acertos</th>
+                                <th>Erros</th>
+                                <th>Pontos</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ranking-body">
+                            <!-- Preenchido via JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <button class="btn-secondary" id="btnClearRanking" style="margin-top: 1.5rem; font-size: 0.85rem;">Limpar Ranking</button>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        &copy; 2026 Grupo DS • Desenvolvido para Apresentação Acadêmica
+    </footer>
+
+    <script>
+        let playerName = "";
+        let currentLevel = "";
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let canAnswer = true;
+        let timerInterval = null;
+        const timeLeftMax = 20; 
+        let timeLeft = timeLeftMax;
+
+        function playSound(type) {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); 
+                    osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1); 
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.3);
+                } else {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(100, audioCtx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.35);
+                }
+            } catch (e) {}
+        }
+
+        const questionsDB = {
+            facil: [
+                { q: "O que significa a sigla SQL no contexto de bancos de dados?", opts: ["Linguagem de Consulta Estruturada", "Lista de Perguntas Simples", "Lógica de Qualidade de Sistema", "Link de Consulta de Servidor"], a: 0, exp: "SQL significa Structured Query Language (Linguagem de Consulta Estruturada)." },
+                { q: "Qual comando SQL é utilizado para consultar dados em uma tabela?", opts: ["INSERIR", "SELECIONAR (SELECT)", "ATUALIZAR", "APAGAR"], a: 1, exp: "O comando SELECT é a instrução padrão para recuperação de dados." },
+                { q: "O que significa a sigla SGBD?", opts: ["Sistema Geral de Backup Digital", "Sistema Gerenciador de Banco de Dados", "Servidor Global de Base de Dados", "Software Gráfico de Blocos"], a: 1, exp: "SGBD refere-se aos softwares gerenciadores como MySQL ou PostgreSQL." },
+                { q: "Qual destes softwares é classificado como um SGBD relacional?", opts: ["Bloco de Notas", "MySQL", "Calculadora", "Paint"], a: 1, exp: "MySQL é um dos SGBDs relacionais mais populares do mercado." },
+                { q: "Qual comando é utilizado para inserir novos registros em uma tabela?", opts: ["ADICIONAR", "INSERIR EM (INSERT INTO)", "CRIAR REGISTRO", "COLOCAR DADOS"], a: 1, exp: "INSERT INTO adiciona novas tuplas nas colunas especificadas." },
+                { q: "Qual comando remove registros de uma tabela?", opts: ["REMOVER", "APAGAR", "DELETAR (DELETE)", "LIMPAR"], a: 2, exp: "DELETE apaga linhas específicas com base em condições." },
+                { q: "Em uma tabela relacional, as colunas representam:", opts: ["Os registros", "Os atributos ou campos", "As senhas", "Os servidores"], a: 1, exp: "Colunas definem os atributos ou campos de uma entidade." },
+                { q: "Em uma tabela relacional, as linhas representam:", opts: ["Os registros ou tuplas", "Os títulos das colunas", "Os comandos", "As conexões de rede"], a: 0, exp: "Cada linha armazena uma tupla ou registro individual." },
+                { q: "Qual comando modifica dados já existentes em uma tabela?", opts: ["MODIFICAR", "ALTERAR", "ATUALIZAR (UPDATE)", "TROCAR"], a: 2, exp: "UPDATE altera os valores atuais de registros existentes." },
+                { q: "Qual comando cria uma nova tabela no banco de dados?", opts: ["NOVA TABELA", "CRIAR TABELA (CREATE TABLE)", "MONTAR TABELA", "FABRICAR"], a: 2, exp: "CREATE TABLE define a estrutura inicial da tabela." },
+                { q: "Qual cláusula SQL é utilizada para filtrar resultados de uma consulta?", opts: ["FILTRAR", "ONDE (WHERE)", "PROCURAR", "ENCONTRAR"], a: 1, exp: "WHERE aplica restrições nas linhas retornadas." },
+                { q: "Qual comando remove uma tabela inteira e sua estrutura física?", opts: ["DELETAR TABELA", "DESCARTAR TABELA (DROP TABLE)", "REMOVER TABELA", "LIMPAR TABELA"], a: 1, exp: "DROP TABLE apaga tanto os dados quanto a definição da tabela." },
+                { q: "Qual SGBD foi desenvolvido pela empresa Microsoft?", opts: ["PostgreSQL", "SQL Server", "Oracle", "MySQL"], a: 1, exp: "Microsoft SQL Server é o SGBD corporativo da Microsoft." },
+                { q: "Onde os dados de um banco relacional ficam organizados?", opts: ["Em pastas de texto soltas", "Em tabelas compostas por linhas e colunas", "Em vídeos salvos", "Em arquivos de áudio"], a: 1, exp: "O modelo relacional organiza dados em estruturas tabulares." },
+                { q: "Qual operador é utilizado para verificar igualdade no filtro WHERE?", opts: ["=", "==", "IGUAL", "EQ"], a: 0, exp: "O operador de atribuição e comparação padrão em SQL é '='." },
+                { q: "Qual palavra-chave evita exibir linhas duplicadas em uma consulta SELECT?", opts: ["UNICO", "DISTINTO (DISTINCT)", "APENAS", "EXCLUSIVO"], a: 1, exp: "DISTINCT remove duplicatas visuais do resultado." },
+                { q: "Qual comando exibe a estrutura de uma tabela em determinados SGBDs?", opts: ["MOSTRAR", "DESCREVER (DESCRIBE)", "VER", "LISTAR"], a: 1, exp: "DESCRIBE exibe metadados das colunas da tabela." },
+                { q: "Qual tipo de dado é ideal para armazenar números inteiros?", opts: ["VARCHAR", "INTEIRO (INT)", "DATA", "TEXTO"], a: 1, exp: "INT armazena valores numéricos inteiros sem casas decimais." },
+                { q: "Qual tipo de dado é ideal para armazenar textos de tamanho variável?", opts: ["INTEIRO", "VARCHAR", "FLOAT", "BINARIO"], a: 1, exp: "VARCHAR aloca espaço dinamicamente para textos." },
+                { q: "Para que serve primariamente um banco de dados?", opts: ["Jogar online", "Armazenar e organizar dados com segurança e rapidez", "Navegar na web", "Editar imagens"], a: 1, exp: "Garante persistência, segurança e acesso estruturado aos dados." },
+                { q: "Qual SGBD de código aberto é extremamente popular no desenvolvimento web?", opts: ["MySQL", "Microsoft Access", "Oracle Enterprise", "Nenhum"], a: 0, exp: "MySQL lidera o ecossistema open-source web junto com PHP." },
+                { q: "Qual comando altera o nome de uma tabela existente?", opts: ["RENOMEAR", "MUDAR NOME", "ALTERAR TABELA ... RENOMEAR", "ATUALIZAR TABELA"], a: 2, exp: "Usa-se ALTER TABLE nome RENAME TO novo_nome." },
+                { q: "O que o SGBD gerencia quando múltiplos usuários acessam o sistema simultaneamente?", opts: ["Controle de Concorrência", "Antivírus ativo", "Compactação de tela", "Velocidade de internet"], a: 0, exp: "Controla transações simultâneas sem corromper dados." },
+                { q: "Como é chamada a linguagem padrão universal para consultar bancos relacionais?", opts: ["HTML", "SQL", "CSS", "Python"], a: 1, exp: "SQL é o padrão ISO para SGBDs relacionais." },
+                { q: "Quem tem permissão para criar tabelas no banco de dados?", opts: ["Qualquer visitante anônimo", "Apenas usuários com privilégios adequados", "O teclado do computador", "O monitor"], a: 1, exp: "O controle de acesso garante que apenas administradores criem estruturas." },
+                { q: "Qual símbolo coringa é utilizado com o SELECT para selecionar todas as colunas?", opts: ["*", "#", "$", "&"], a: 0, exp: "O asterisco (*) representa todas as colunas da tabela." },
+                { q: "Qual comando esvazia todos os dados de uma tabela rapidamente preservando sua estrutura?", opts: ["TRUNCATE", "LIMPAR", "APAGAR TUDO", "VAZIO"], a: 0, exp: "TRUNCATE reinicia a tabela de forma otimizada." },
+                { q: "Qual destes tipos armazena datas no banco?", opts: ["DATE", "INT", "TEXT", "CHAR"], a: 0, exp: "DATE armazena valores de ano, mês e dia." },
+                { q: "O que define um banco de dados como relacional?", opts: ["A organização dos dados em tabelas que estabelecem relações lógicas entre si", "A conexão sem fio", "A ausência de tabelas", "A lentidão"], a: 0, exp: "Baseia-se na álgebra relacional de Edgar F. Codd." },
+                { q: "Qual cláusula limita o número de registros retornados por uma consulta?", opts: ["LIMIT / TOP", "MAX", "FIM", "CORTE"], a: 0, exp: "LIMIT (MySQL/PostgreSQL) ou TOP (SQL Server) limitam o volume de saída." }
+            ],
+            medio: [
+                { q: "O que representa uma Chave Primária (Primary Key)?", opts: ["Uma senha de acesso", "Um identificador único para cada registro da tabela", "O primeiro campo criado", "Um link externo"], a: 1, exp: "Garante unicidade e não aceita valores nulos." },
+                { q: "Para que serve uma Chave Estrangeira (Foreign Key)?", opts: ["Criptografar dados", "Relacionar duas tabelas diferentes", "Bloquear acessos", "Ordenar dados"], a: 1, exp: "Estabelece integridade referencial entre tabelas." },
+                { q: "Qual comando SQL ordena os resultados de uma consulta?", opts: ["CLASSIFICAR", "AGRUPAR", "ORDENAR POR (ORDER BY)", "ALINHAR"], a: 2, exp: "ORDER BY ordena por ASC ou DESC." },
+                { q: "Qual junção (JOIN) retorna apenas as correspondências exatas em ambas as tabelas?", opts: ["LEFT JOIN", "RIGHT JOIN", "INNER JOIN", "FULL JOIN"], a: 2, exp: "INNER JOIN filtra apenas a interseção dos dados." },
+                { q: "O que significa DER na modelagem de dados?", opts: ["Diagrama Entidade-Relacionamento", "Dados em Rede", "Diretório de Registros", "Documento Relacional"], a: 0, exp: "Representação visual gráfica do modelo de dados." },
+                { q: "Qual função SQL retorna a contagem total de linhas?", opts: ["SOMA()", "TOTAL()", "CONTAR (COUNT())", "NUMERO()"], a: 2, exp: "COUNT() retorna o número de tuplas correspondentes." },
+                { q: "Qual restrição impede que uma coluna receba valores nulos?", opts: ["UNICO", "NAO NULO (NOT NULL)", "PRIMARIO", "VAZIO"], a: 1, exp: "NOT NULL obrigatoriamente exige preenchimento." },
+                { q: "Qual comando altera a estrutura de uma tabela já existente?", opts: ["ATUALIZAR", "MUDAR", "ALTERAR TABELA (ALTER TABLE)", "MODIFICAR"], a: 2, exp: "ALTER TABLE permite adicionar colunas, constraints, etc." },
+                { q: "Qual operador é utilizado para buscar padrões em textos?", opts: ["IGUAL", "PARECIDO (LIKE)", "COMBINAR", "BUSCAR"], a: 1, exp: "LIKE usa curingas como '%' e '_' para buscas parciais." },
+                { q: "Qual o objetivo principal da Normalização de Banco de Dados?", opts: ["Aumentar o tamanho dos arquivos", "Reduzir redundância e evitar anomalias de dados", "Retirar todas as senhas", "Converter SQL"], a: 1, exp: "Elimina redundâncias e anomalias de inserção/exclusão." },
+                { q: "Qual função SQL calcula a média aritmética de valores numéricos?", opts: ["MED()", "MEDIA()", "MEDIA (AVG())", "CALC()"], a: 2, exp: "AVG() retorna a média matemática dos valores da coluna." },
+                { q: "Qual cláusula agrupa linhas que possuem valores iguais para uso de funções agregadas?", opts: ["ORDENAR POR", "AGRUPAR POR (GROUP BY)", "COLETAR", "MESCLAR"], a: 1, exp: "GROUP BY organiza linhas em grupos resumidos." },
+                { q: "O que é um Índice (Index) em termos de otimização?", opts: ["Um arquivo de texto impresso", "Uma estrutura que acelera drasticamente as consultas de leitura", "Um erro de sistema", "Uma senha mestre"], a: 1, exp: "Cria estruturas de busca rápida (como árvore B)." },
+                { q: "O que caracteriza a Primeira Forma Normal (1FN)?", opts: ["Atributos atômicos (sem valores compostos ou multi-valorados)", "Tabelas sem chaves", "Uso obrigatório de views", "Sem joins"], a: 0, exp: "Garante que cada célula contenha apenas um valor indivisível." },
+                { q: "Qual função retorna o maior valor de uma coluna numérica?", opts: ["TOPO()", "MAXIMO (MAX())", "ALTO()", "MAIOR()"], a: 1, exp: "MAX() encontra o teto numérico de uma coluna." },
+                { q: "Qual função retorna o menor valor de uma coluna numérica?", opts: ["BAIXO()", "MINIMO (MIN())", "FUNDO()", "MENOR()"], a: 1, exp: "MIN() encontra o piso numérico de uma coluna." },
+                { q: "O que é uma Subconsulta (Subquery)?", opts: ["Uma consulta SQL dentro de outra consulta SQL", "Um erro de rede", "Um backup secundário", "Uma tabela física"], a: 0, exp: "Permite aninhar comandos SELECT para filtros dinâmicos." },
+                { q: "Qual operador verifica se um valor está dentro de um intervalo numérico?", opts: ["LIMITE", "ENTRE (BETWEEN)", "FAIXA", "INTERVALO"], a: 1, exp: "BETWEEN simplifica comparações de limites (inclusive)." },
+                { q: "Qual operador verifica se um valor pertence a uma lista específica?", opts: ["CONTEM", "EM (IN)", "CHECAR", "COM"], a: 1, exp: "IN testa pertinência a um conjunto de valores." },
+                { q: "O que faz a cláusula HAVING?", opts: ["Filtra grupos após a utilização do GROUP BY", "Cria tabelas novas", "Substitui o SELECT", "Ordena colunas"], a: 0, exp: "HAVING atua como um WHERE para dados agregados." },
+                { q: "Qual a diferença prática entre WHERE e HAVING?", opts: ["O WHERE filtra linhas antes do grupo; o HAVING filtra após o agrupamento", "Não há diferença", "O HAVING só aceita números", "O WHERE é mais lento"], a: 0, exp: "WHERE atua em linhas individuais; HAVING em grupos." },
+                { q: "O que é o Modelo Entidade-Relacionamento (MER)?", opts: ["Um programa de computador", "Uma representação conceitual dos dados do sistema", "Uma linguagem de programação", "Um SGBD"], a: 1, exp: "Abstração teórica do mundo real para o banco." },
+                { q: "O que representa a Cardinalidade em relacionamentos?", opts: ["A velocidade do disco", "A quantidade mínima e máxima de ocorrências em um relacionamento", "O tamanho do arquivo", "A versão do SQL"], a: 1, exp: "Define restrições de mapeamento (1:1, 1:N, N:M)." },
+                { q: "O que é uma Chave Composta?", opts: ["Uma chave primária formada por duas ou mais colunas juntas", "Uma chave criptografada", "Uma senha forte", "Uma chave estrangeira única"], a: 0, exp: "Necessária quando uma coluna sozinha não basta para identificar a tupla." },
+                { q: "Qual restrição define um valor padrão caso nenhum seja informado?", opts: ["PADRAO (DEFAULT)", "AUTOMATICO", "ESTADUAL", "FIXO"], a: 0, exp: "DEFAULT atribui valor pré-definido automático." },
+                { q: "O que é integridade referencial?", opts: ["Garantir que chaves estrangeiras apontem sempre para registros válidos", "Velocidade de internet", "Criptografia forte", "Backup automático"], a: 0, exp: "Evita órfãos relacionais no banco de dados." },
+                { q: "O que significa DML na linguagem SQL?", opts: ["Data Main Language", "Data Manipulation Language (Linguagem de Manipulação de Dados)", "Database Make Logic", "Digital Master Link"], a: 1, exp: "Manipula o conteúdo das tabelas (INSERT, UPDATE, DELETE)." },
+                { q: "O que significa DDL na linguagem SQL?", opts: ["Data Definition Language (Linguagem de Definição de Dados)", "Digital Data List", "Database Direct Link", "Data Logic"], a: 0 },
+                { q: "O que é uma Chave Candidata?", opts: ["Uma coluna ou conjunto de colunas que pode ser chave primária", "Um candidato político", "Uma senha provisória", "Um backup"], a: 0, exp: "Qualquer superchave irredutível." },
+                { q: "O que significa a operação JOIN?", opts: ["Apagar registros", "Unir dados de duas ou mais tabelas através de uma condição comum", "Compactar arquivos", "Mudar senhas"], a: 1, exp: "Relaciona tabelas horizontalmente via chaves." }
+            ],
+            dificil: [
+                { q: "Qual a principal diferença entre replicação síncrona e assíncrona?", opts: ["A síncrona exige confirmação da réplica antes de concluir a transação", "A assíncrona não usa rede", "A síncrona apaga dados antigos", "Não há diferença técnica"], a: 0, exp: "Síncrona prioriza consistência; assíncrona prioriza performance." },
+                { q: "O que significa a sigla ACID em transações de banco de dados?", opts: ["Acesso e Controle", "Atomicidade, Consistência, Isolamento e Durabilidade", "Análise de Dados", "Autenticação"], a: 1, exp: "Garante confiabilidade robusta em transações relacionais." },
+                { q: "Qual a função principal de um Índice B-Tree em bases de dados?", opts: ["Ocupar espaço em RAM", "Acelerar buscas e ordenações em tabelas gigantescas", "Impedir exclusão", "Fazer backup"], a: 1, exp: "Reduz complexidade de busca de O(N) para O(log N)." },
+                { q: "O que é 'Failover' em alta disponibilidade?", opts: ["Perda total de dados", "A transferência automática para um servidor réplica quando o principal falha", "Erro de sintaxe", "Queda de energia"], a: 1, exp: "Mecanismo de tolerância a falhas em arquiteturas master-slave." },
+                { q: "O que é um 'Deadlock' (impasse)?", opts: ["Queima de HD", "Quando duas transações ficam bloqueadas esperando uma pela outra indefinidamente", "Senha expirada", "Tabela cheia"], a: 1, exp: "Conflito de concorrência que exige intervenção do SGBD." },
+                { q: "Qual comando SQL desfaz alterações de uma transação ainda não confirmada?", opts: ["CONFIRMAR", "REVERTER (ROLLBACK)", "DESFAZER", "VOLTAR"], a: 1, exp: "ROLLBACK descarta modificações pendentes." },
+                { q: "Qual comando SQL grava permanentemente uma transação?", opts: ["SALVAR", "APLICAR", "CONFIRMAR (COMMIT)", "ENVIAR"], a: 2, exp: "COMMIT consolida as alterações de forma durável." },
+                { q: "O que caracteriza a Terceira Forma Normal (3FN)?", opts: ["Sem chaves", "Ausência de dependências transitivas entre colunas não-chave", "Máximo 3 colunas", "Apenas inteiros"], a: 1, exp: "Elimina dependências entre atributos não-chave." },
+                { q: "O que é 'Replication Lag'?", opts: ["Demora do usuário", "Atraso temporal entre a gravação no master e sua aplicação na réplica", "Reinicialização", "Vírus"], a: 1, exp: "Latência de sincronização em nós secundários." },
+                { q: "O que é uma 'View' (Visão)?", opts: ["Tabela virtual baseada no resultado de uma consulta SQL", "Programa gráfico", "Pen drive", "Erro"], a: 0, exp: "Consulta armazenada que se comporta como tabela virtual." },
+                { q: "O que é um 'Trigger' (Gatilho)?", opts: ["Botão de desligar", "Procedimento executado automaticamente por eventos (INSERT/UPDATE/DELETE)", "Cabo de rede", "Cache"], a: 1, exp: "Disparado por regras de negócio no nível do SGBD." },
+                { q: "Qual técnica divide uma tabela gigante horizontalmente em partes menores?", opts: ["Particionamento (Partitioning)", "Criptografia", "Compactação", "Refatoração"], a: 0, exp: "Melhora performance e manutenibilidade de tabelas massivas." },
+                { q: "O que significa Isolamento (Isolation) no modelo ACID?", opts: ["O banco roda isolado da internet", "Garante que transações simultâneas ocorram como se fossem executadas sozinhas", "Isolamento de disco", "Senhas criptografadas"], a: 1, exp: "Evita interferências incorretas entre transações concorrentes." },
+                { q: "O que é um Plano de Execução (Execution Plan)?", opts: ["Um mapa físico", "A estratégia detalhada que o SGBD escolhe para executar uma consulta SQL", "Um relatório de erros", "Backup em fita"], a: 1, exp: "Guia de otimização usado pelo motor do banco." },
+                { q: "O que caracteriza a Segunda Forma Normal (2FN)?", opts: ["Estar na 1FN e não ter dependência parcial de chave composta", "Ter duas chaves primárias", "Não ter joins", "Usar apenas views"], a: 0, exp: "Elimina dependências parciais em chaves compostas." },
+                { q: "O que é Write-Ahead Logging (WAL)?", opts: ["Gravar logs em arquivo antes de aplicar alterações reais para garantir durabilidade", "Escrever códigos em C", "Apagar logs antigos", "Criptografia de rede"], a: 0, exp: "Garante durabilidade e recuperação de falhas (crash recovery)." },
+                { q: "O que é Sharding em banco de dados distribuídos?", opts: ["Dividir o banco em múltiplos servidores para escalabilidade horizontal", "Fazer backup em nuvem", "Espelhamento simples", "Compactação de imagens"], a: 0, exp: "Estratégia de particionamento físico em rede de servidores." },
+                { q: "O que é uma Transação Distribuída?", opts: ["Transação que envolve múltiplos nós ou bases de dados garantindo consistência", "Enviar SQL por email", "Backup remoto", "Consulta simples"], a: 0, exp: "Gerenciada por protocolos de commit em duas fases (2PC)." },
+                { q: "Qual a utilidade do comando EXPLAIN antes de um SELECT?", opts: ["Explicar o código em português", "Mostrar o plano de execução e custos estimados pelo SGBD", "Excluir dados", "Mudar senha"], a: 1, exp: "Diagnostica gargalos e uso de índices em consultas." },
+                { q: "O que é MVCC (Multi-Version Concurrency Control)?", opts: ["Controle de concorrência que mantém múltiplas versões de linhas para leituras sem bloqueio", "Câmeras de segurança", "Versão do MySQL", "Controle de usuários"], a: 0, exp: "Permite leituras simultâneas sem travar escritas." },
+                { q: "O que é um Procedimento Armazenado (Stored Procedure)?", opts: ["Um bloco de código SQL compilado e armazenado diretamente no SGBD", "Anexo PDF", "Tabela temporária", "Comando de SO"], a: 0 },
+                { q: "O que significa Durabilidade (D) no ACID?", opts: ["O banco dura 10 anos", "Uma vez confirmada, a transação não é perdida mesmo em falhas de energia", "Disco novo", "Backup"], a: 1 },
+                { q: "O que é um Full Table Scan?", opts: ["Varredura completa em toda a tabela linha por linha quando não há índice adequado", "Backup", "Exclusão", "Criação"], a: 0 },
+                { q: "O que é replicação Master-Master?", opts: ["Dois ou mais servidores aceitam gravações e sincronizam entre si", "Réplica passiva", "Rede sem fio", "Backup"], a: 0 },
+                { q: "O que é um Row Lock (Bloqueio de Linha)?", opts: ["Bloquear tabela", "Bloquear apenas a linha específica sendo modificada para permitir concorrência", "Senha", "Erro"], a: 1 },
+                { q: "O que é um Savepoint em transações?", opts: ["Um ponto intermediário onde é possível fazer rollback parcial", "Botão salvar", "Backup", "Fim"], a: 0 },
+                { q: "O que é Desnormalização?", opts: ["Deixar o banco desorganizado", "Introdução deliberada de redundância para otimizar desempenho de leitura", "Apagar", "Remover"], a: 1 },
+                { q: "O que é um Cursor em SQL?", opts: ["Seta do mouse", "Mecanismo para percorrer linha por linha o resultado de uma consulta em código", "Tabela", "Erro"], a: 1 },
+                { q: "O que é um Otimizador de Consultas (Query Optimizer)?", opts: ["Antivírus", "Componente do SGBD que determina a forma mais eficiente de executar um comando SQL", "Compactador", "Editor"], a: 1 },
+                { q: "O que é Consistência Eventual (Eventual Consistency)?", opts: ["Modelo onde réplicas assíncronas ficam consistentes após um curto intervalo", "Corrompido", "Erro", "Sem conexão"], a: 0 }
+            ]
+        };
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const targetTab = e.currentTarget.getAttribute('data-tab');
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.getElementById(targetTab).classList.add('active');
+                e.currentTarget.classList.add('active');
+                if (targetTab === 'ranking') renderRanking();
+            });
+        });
+
+        document.getElementById('btn-go-quiz').addEventListener('click', () => {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('jogo').classList.add('active');
+            document.querySelectorAll('.tab-btn')[3].classList.add('active');
+        });
+
+        document.getElementById('btn-start-name').addEventListener('click', () => {
+            const input = document.getElementById('player-name');
+            const error = document.getElementById('name-error');
+            playerName = input.value.trim();
+
+            if (playerName === "") {
+                error.innerText = "Por favor, informe seu nome para prosseguir.";
+                return;
+            }
+            error.innerText = "";
+            document.getElementById('display-name').innerText = playerName;
+            document.getElementById('name-screen').style.display = 'none';
+            document.getElementById('level-screen').style.display = 'block';
+        });
+
+        document.querySelectorAll('.diff-card').forEach(card => {
+            card.addEventListener('click', (e) => {
+                const level = e.currentTarget.getAttribute('data-level');
+                startQuiz(level);
+            });
+        });
+
+        document.getElementById('btn-back-levels').addEventListener('click', () => {
+            clearInterval(timerInterval);
+            resetToLevels();
+        });
+        document.getElementById('btn-replay').addEventListener('click', () => startQuiz(currentLevel));
+        
+        document.getElementById('btn-change-user').addEventListener('click', () => {
+            clearInterval(timerInterval);
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('level-screen').style.display = 'none';
+            document.getElementById('name-screen').style.display = 'block';
+            document.getElementById('player-name').value = "";
+        });
+
+        function startQuiz(level) {
+            currentLevel = level;
+            currentQuestions = [...questionsDB[level]].sort(() => Math.random() - 0.5);
+            currentIndex = 0;
+            score = 0;
+            correctCount = 0;
+            wrongCount = 0;
+
+            const names = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' };
+            document.getElementById('level-badge').innerText = `Nível: ${names[level]}`;
+            document.getElementById('score-badge').innerText = `Pontuação: 0`;
+
+            document.getElementById('name-screen').style.display = 'none';
+            document.getElementById('level-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('quiz-screen').style.display = 'block';
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            canAnswer = true;
+            clearInterval(timerInterval);
+            timeLeft = timeLeftMax;
+            
+            const qObj = currentQuestions[currentIndex];
+            const progress = (currentIndex / currentQuestions.length) * 100;
+            
+            document.getElementById('progress-fill').style.width = `${progress}%`;
+            document.getElementById('q-text').innerText = `${currentIndex + 1}. ${qObj.q}`;
+            document.getElementById('q-feedback').innerText = '';
+            document.getElementById('q-explanation').style.display = 'none';
+            document.getElementById('q-explanation').innerText = `💡 Explicação: ${qObj.exp}`;
+
+            const optsContainer = document.getElementById('q-options');
+            optsContainer.innerHTML = '';
+
+            qObj.opts.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = optText;
+                btn.addEventListener('click', () => handleAnswer(idx, btn));
+                optsContainer.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function startTimer() {
+            const timerFill = document.getElementById('timer-fill');
+            timerFill.style.width = '100%';
+            timerFill.style.transition = 'none';
+
+            setTimeout(() => {
+                timerFill.style.transition = `width ${timeLeftMax}s linear`;
+                timerFill.style.width = '0%';
+            }, 50);
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        function handleTimeout() {
+            if (!canAnswer) return;
+            canAnswer = false;
+            wrongCount++;
+            playSound('wrong');
+
+            const qObj = currentQuestions[currentIndex];
+            const allBtns = document.querySelectorAll('.option-btn');
+            const feedback = document.getElementById('q-feedback');
+
+            allBtns.forEach(b => b.disabled = true);
+            allBtns[qObj.a].classList.add('correct');
+            document.getElementById('q-explanation').style.display = 'block';
+
+            feedback.style.color = 'var(--error)';
+            feedback.innerText = '⏱️ Tempo esgotado!';
+
+            setTimeout(() => {
+                currentIndex++;
+                if (currentIndex < currentQuestions.length) {
+                    renderQuestion();
+                } else {
+                    finishQuiz();
+                }
+            }, 2500);
+        }
+
+        function handleAnswer(selectedIdx, btnElement) {
+            if (!canAnswer) return;
+            canAnswer = false;
+            clearInterval(timerInterval);
+
+            const qObj = currentQuestions[currentIndex];
+            const allBtns = document.querySelectorAll('.option-btn');
+            const feedback = document.getElementById('q-feedback');
+
+            allBtns.forEach(b => b.disabled = true);
+            document.getElementById('q-explanation').style.display = 'block';
+
+            if (selectedIdx === qObj.a) {
+                btnElement.classList.add('correct');
+                score += 10;
+                correctCount++;
+                document.getElementById('score-badge').innerText = `Pontuação: ${score}`;
+                playSound('correct');
+                feedback.style.color = 'var(--success)';
+                feedback.innerText = '✨ Boaaa! Você tá indo bem!';
+            } else {
+                btnElement.classList.add('wrong');
+                allBtns[qObj.a].classList.add('correct');
+                wrongCount++;
+                playSound('wrong');
+                feedback.style.color = 'var(--error)';
+                feedback.innerText = '❌ Vixe, não foi dessa vez kk';
+            }
+
+            setTimeout(() => {
+                currentIndex++;
+                if (currentIndex < currentQuestions.length) {
+                    renderQuestion();
+                } else {
+                    finishQuiz();
+                }
+            }, 2500);
+        }
+
+        function finishQuiz() {
+            clearInterval(timerInterval);
+            document.getElementById('progress-fill').style.width = '100%';
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+
+            const max = currentQuestions.length * 10;
+            document.getElementById('result-name').innerText = playerName;
+            document.getElementById('final-score-text').innerText = 
+                `Você finalizou! Acertos: ${correctCount} | Erros: ${wrongCount} | Total: ${score} de ${max} pontos.`;
+
+            saveRanking(playerName, currentLevel, score, correctCount, wrongCount);
+        }
+
+        function saveRanking(name, level, pts, corrects, wrongs) {
+            let ranking = JSON.parse(localStorage.getItem('grupo_ds_ranking')) || [];
+            ranking.push({ name, level: level.toUpperCase(), pts, corrects, wrongs, date: new Date().toLocaleDateString() });
+            ranking.sort((a, b) => b.pts - a.pts);
+            ranking = ranking.slice(0, 10); 
+            localStorage.setItem('grupo_ds_ranking', JSON.stringify(ranking));
+        }
+
+        function renderRanking() {
+            const tbody = document.getElementById('ranking-body');
+            tbody.innerHTML = '';
+            let ranking = JSON.parse(localStorage.getItem('grupo_ds_ranking')) || [];
+
+            if (ranking.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Nenhum registro encontrado ainda. Jogue para aparecer aqui!</td></tr>`;
+                return;
+            }
+
+            ranking.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>#${index + 1}</strong></td>
+                    <td>${item.name}</td>
+                    <td>${item.level}</td>
+                    <td style="color: var(--success); font-weight: 700;">${item.corrects !== undefined ? item.corrects : '-'}</td>
+                    <td style="color: var(--error); font-weight: 700;">${item.wrongs !== undefined ? item.wrongs : '-'}</td>
+                    <td style="color: var(--primary); font-weight: 700;">${item.pts} pts</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('btnClearRanking').addEventListener('click', () => {
+            localStorage.removeItem('grupo_ds_ranking');
+            renderRanking();
+        });
+
+        function resetToLevels() {
+            clearInterval(timerInterval);
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('name-screen').style.display = 'none';
+            document.getElementById('level-screen').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
